@@ -1,6 +1,6 @@
-# Shares launcher
+# Family Nest launcher
 
-A tiny page that gives the Share Recommender app its own iPhone home-screen icon. Streamlit
+A tiny page that gives the Family Nest app its own iPhone home-screen icon. Streamlit
 Community Cloud doesn't let an app set the home-screen icon, so this page carries the icon
 and forwards to the app.
 
