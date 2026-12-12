@@ -11,9 +11,32 @@
   <meta name="theme-color" content="#1F6F78">
   <script>
     // The Family Nest app on Streamlit Community Cloud. /~/+/ is the app itself, without
-    // Cloud's wrapper page (its badges and the blank strip below the app on a phone). If the app
-    // is asleep, wake it from https://familynest.streamlit.app first.
-    var APP_URL = "https://familynest.streamlit.app/~/+/";
+    // Cloud's wrapper page (its badges and the blank strip below the app on a phone). While the
+    // app is asleep that address is an empty error page, and only WAKE_URL has the wake-up button.
+    var WAKE_URL = "https://familynest.streamlit.app/";
+    var APP_URL = WAKE_URL + "~/+/";
+
+    // Calls back with whether the app is awake. This page can't read the app's status (it's on
+    // another site), but it can load a picture from it: the app's icon only loads when it's up.
+    function check(done) {
+      var icon = new Image(), timer = setTimeout(function () { finish(true); }, 8000);
+      function finish(awake) {  // no answer in 8 seconds: just try the app
+        clearTimeout(timer);
+        icon.onload = icon.onerror = null;
+        done(awake);
+      }
+      icon.onload = function () { finish(true); };
+      icon.onerror = function () { finish(false); };
+      icon.src = APP_URL + "favicon.png?" + Date.now();
+    }
+
+    function openApp() {
+      check(function (awake) {
+        if (awake) { location.replace(APP_URL); return; }
+        document.documentElement.className = navigator.onLine ? "asleep" : "offline";
+        setTimeout(openApp, 5000);  // goes in by itself once the app is up
+      });
+    }
 
     // Opened with ?setup: stay on this page so "Add to Home Screen" saves this page (and its
     // icon) rather than the app. Drop ?setup from the address first, so the shortcut it saves
@@ -21,7 +44,8 @@
     if (new URLSearchParams(location.search).has("setup")) {
       history.replaceState(null, "", location.pathname);
     } else {
-      location.replace(APP_URL);
+      document.documentElement.className = "opening";
+      openApp();
     }
   </script>
   <style>
@@ -42,12 +66,28 @@
     a.button { display: inline-block; min-height: 44px; line-height: 44px; padding: 0 24px;
                border-radius: 10px; background: var(--teal); color: var(--on-teal);
                text-decoration: none; font-weight: 600; }
+    /* One part shows at a time: how to add the icon (?setup), or how opening the app is going. */
+    .when { display: none; }
+    html:not([class]) .setup, .opening .when.opening-app, .asleep .when.asleep-app,
+    .offline .when.offline-app { display: block; }
+    html[class] .setup { display: none; }
   </style>
 </head>
 <body>
   <main>
     <img src="apple-touch-icon.png" alt="">
     <h1>Family Nest</h1>
+    <div class="when opening-app" role="status"><p>Opening Family Nest…</p></div>
+    <div class="when asleep-app" role="status">
+      <p>Family Nest has dozed off, as it does when nobody visits for a while.</p>
+      <p>Tap below, then tap <strong>Yes, get this app back up!</strong> on the next page. It
+        can take a minute or two to wake.</p>
+      <a class="button" id="wake" href="#">Wake it up</a>
+    </div>
+    <div class="when offline-app" role="status">
+      <p>You seem to be offline. Family Nest will open when you're connected again.</p>
+    </div>
+    <div class="setup">
     <p>Put Family Nest on your home screen with this icon.</p>
     <ol>
       <li>Tap the <strong>Share</strong> button (the square with an arrow pointing up).</li>
@@ -55,7 +95,11 @@
       <li>Open it from your home screen: it goes straight to the app.</li>
     </ol>
     <a class="button" id="open" href="#">Open the app now</a>
+    </div>
   </main>
-  <script>document.getElementById("open").href = APP_URL;</script>
+  <script>
+    document.getElementById("open").href = location.pathname;
+    document.getElementById("wake").href = WAKE_URL;
+  </script>
 </body>
 </html>
